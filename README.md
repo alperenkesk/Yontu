@@ -48,3 +48,9 @@ Ofis yerel bilgisayarda çalışır. Model çağrılarında mesajın ve seçilen
 Testleri proje kökünde `node --test` ile çalıştır. Sunum düzenleme, ek bilgiyle revizyon ve isteğe bağlı önizleme araçları [kullanım rehberinde](GUIDE.md) açıklanmıştır.
 
 3D görünüm Three.js 0.160.0 kullanır. [Three.js lisans bildirimi](THREE-LICENSE).
+
+## Lisans ve marka
+
+Yontu’nun kaynak kodu incelemeye açıktır. [Kişisel Kullanım Lisansı](LICENSE) kişisel, ticari olmayan yerel kullanıma ve özel değişikliklere izin verir. Ticari veya kurumsal kullanım ve yeniden dağıtım için yazılı izin gerekir. Yontu adını ve logosunu kendi ürününün markası olarak kullanma izni verilmez.
+
+Resmî depo [alperenkesk/Yontu](https://github.com/alperenkesk/Yontu).
