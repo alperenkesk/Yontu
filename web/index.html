@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yontu · Ortak çalışma</title><link rel="stylesheet" href="style.css">
+<header><h1><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#cefc76" d="M2 3h11l6 10-6 10zM23 3h11L17 33H6z"/></svg>Yontu</h1>
+<button id="library">Hafıza</button><button id="tasks">Görevler</button><button id="settings">Ajanlar</button><button id="usage">Kullanım<span class="wide"> /usage</span></button>
+<button id="stop" disabled>■ Hemen durdur</button></header>
+<main>
+<section id="scene">
+<div class="top"><select id="floor" aria-label="Kat"></select><select id="camera" aria-label="Ofis alanı"><option>Ofis</option><option>Sol masa</option><option>Sağ masa</option><option>Toplantı</option><option>Arşiv</option><option>CEO</option><option>Test odası</option></select><div><button id="night">Gece</button><button id="reset">Ortala</button><button id="motion" aria-label="Hareketi duraklat">Ⅱ</button></div></div>
+<canvas aria-label="Sürükleyerek döndürebileceğin üç boyutlu ofis"></canvas>
+<div id="places"><button data-room="Arşiv">Arşiv</button><button data-room="Toplantı">Toplantı</button><button data-room="Görevler">Görevler</button><button data-room="Test odası">Test odası</button><button hidden id="roomAction"></button></div><div class="roster"><button id="Codex">Codex</button><button id="Claude">Claude</button></div>
+<small id="guide">Sürükle · Kaydırarak yaklaş · Çift tıkla</small><div class="track"><b>Öneri</b><b>Eleştiri</b><b>Son kontrol</b></div>
+</section>
+<section id="work">
+<div class="top"><span id="state" role="status">Hazır</span><button id="pause" hidden>Beklet</button><button id="audit">Gönderim kontrolü</button><button hidden id="pdf">Kopyayı gör</button><button hidden id="copy">Kopyayı indir</button><button id="save">↓ Markdown</button><button id="clear">Temizle</button></div>
+<div id="meetingHead"><div><b>Toplantı odası</b><small id="currentProject"></small></div>
+<div class="tools"><button id="chooseFolder">Klasör seç</button><button hidden id="resumeFolder">İzin ver</button><button id="importChat">Sohbet aktar</button><button id="quickModels">Modeller</button></div>
+<small id="modelSummary"></small></div>
+<article aria-live="polite">
+<div id="intro"><h2>Toplantıyı sen başlat.</h2>
+<p>Tüm ekip seçiliyken ilk çağırdığın ajan başlar. Çalışma sürerken sırayı kesmeden ek bilgi verebilirsin.</p>
+<button id="example">“Slayt 4.2 için Codex, tasarımı kontrol et.” ↗</button></div>
+</article>
+<div id="brief"></div><form><div class="prefs"><select id="quickTopic" aria-label="İş türü"></select><select id="quickLimit" aria-label="Yanıt sınırı"></select><button type="button" id="design">Tasarım akışı</button></div><div id="route" aria-live="polite"></div><textarea id="message" rows="3" placeholder="Bir fikir yaz veya devam eden çalışmaya yön ver…" required aria-label="Mesaj"></textarea>
+<div class="row"><select id="mode" aria-label="Çalışma biçimi"><option value="auto">Tüm ekip</option><option>Codex</option><option>Claude</option></select>
+<button type="button" id="preview">Kaynaklar · 0</button><button id="send">Gönder ↗</button></div></form>
+<small id="note"><span id="chars">0 karakter</span> · Enter gönderir · Shift + Enter yeni satır · Esc veya /dur durdurur</small>
+</section></main>
+<dialog><div class="top"><strong></strong><button id="close">Kapat ×</button></div>
+<section id="sources">
+<div class="row"><select id="project" aria-label="Proje"></select><button id="newProject">+ Proje</button><button id="forget">Sil</button></div>
+
+<div class="row" id="tabs"><button>Bu mesaj</button><button>Kararlar</button><button>Beceriler</button></div>
+<div id="entries"></div>
+<div id="editor"><textarea id="entry" placeholder="Yeni karar veya beceri yaz…" rows="3"></textarea><div class="row"><select id="scope" aria-label="Kapsam"></select><button id="create">Kaydet</button></div></div>
+<div id="shared"><p id="contextSummary"></p><div id="contextLinks"></div><h4>Seçtiğin dosyalar</h4><div id="names"></div><label>İş türü <select id="topic"><option>Otomatik</option></select></label>
+<details class="group"><summary>Dosya ekle veya incele</summary><label><input id="layout" type="checkbox"> PPTX konum ve boyut düzenlemesine izin ver</label><label>İncelenecek dosya · PPTX, TXT, Markdown veya ön yüz kaynak kodu<input type="file" id="review" accept=".pptx,.txt,.md,.js,.jsx,.ts,.tsx,.html,.css"></label>
+<label><input type="checkbox" id="revise"> Düzenlenmiş kopya hazırla</label>
+<div id="reviewInfo"></div><label id="visualOptions" hidden>Codex görsel kontrolü · sayfa numarası<input type="number" min="1" step="1" id="visualPage" placeholder="Boşsa yalnızca metin"><small>Güvendiğin sunumlarda kullan. Seçilen sayfa yerel olarak çizilip Codex’e resim olarak gönderilir.</small></label>
+<label>Metin kaynakları<input type="file" id="files" multiple accept=".txt,.md,.csv,.json"></label>
+</details><details class="group"><summary>Klasörden belge bul</summary><button id="detach" hidden>Klasör bağlantısını kaldır</button><label>Geçici klasör seç<input id="folder" type="file" webkitdirectory multiple></label>
+<input id="query" placeholder="Belge adı veya ders numarası ara"><div id="results"></div>
+<details><summary>Akıllı kaynak seçimi</summary>
+<p>Klasördeki MD ve TXT içeriklerini bu sekmede tara. Gizli, yedek ve arşiv klasörleri dışarıda kalır. Otomatik seçim açıksa en ilgili altı metin bölümü ve numarası tek bir PPTX ile eşleşen sunum isteklerinde sunum metni de gönderilir.</p>
+<button id="indexFolder">Klasörü tara</button><span id="scanState"></span>
+<label><input type="checkbox" id="useIndex"> Eşleşen bölümleri otomatik ekle</label><div id="matches"></div></details>
+</details><details class="group"><summary>Sohbet aktar</summary><button id="sessions">Yerel Claude oturumu seç</button><div id="sessionList"></div>
+<label>Sohbet aktar · ChatGPT conversations.json veya Claude Code JSONL<input type="file" id="archive" accept=".json,.jsonl"></label><div id="chats"></div>
+</details><details class="group"><summary>Arşiv ve kayıtlı kaynaklar</summary><div id="localArchive" hidden><label><input type="checkbox" id="recall"> Yerel sohbet arşivinden ilgili bölümleri ekle</label><select id="density"><option>Ekonomik</option><option selected>Dengeli</option><option>Tam</option></select>
+<label><input id="docs" type="checkbox"> Özel arşive bağlı eski proje klasöründen MD ve TXT bölümleri ekle</label>
+<p>Tam mod tüm sohbet arşivini her ajana gönderir. Model sınırı aşılabilir.</p>
+<input id="lookup" placeholder="Arşivde karar veya ders ara"><button id="lookupBtn">Arşivde ara</button><div id="lookupOut"></div><p id="archiveState"></p><div id="hits"></div></div><h4>Kalıcı kaynaklar</h4><div id="pinned"></div>
+</details><details class="group"><summary>Proje ayarları ve yedekleme</summary><label><input type="checkbox" id="remember"> Bu projenin sohbetini yenilemeler arasında sakla</label>
+<div class="row"><button id="exportMemory">Hafızayı indir</button><button id="importMemory">Hafızayı yeni projeye al</button><input hidden id="restore" type="file" accept=".json"></div><label>Çalışma kuralları<textarea id="rules" rows="4" placeholder="Örneğin, teknik terimleri ilk kullanımda açıkla."></textarea></label>
+</details><p>Seçilen içerikler, kurallar ve bu çalışmanın tüm mesajları her turda ilgili sağlayıcıya iletilir. Gizli verileri çıkar. Kaydedilmeyen içerikler yenileyince silinir.</p></div><p id="applied"></p>
+<details><summary>İlk ajana gidecek tam metin</summary><pre></pre></details></section>
+<section id="quickPicker"><p>Projenin varsayılan modellerini seç. Özel ajan modeli varsa önceliklidir.</p><div id="pickerBody"></div><button id="editTeam">Ajanları düzenle</button></section>
+<section id="models"><p>Boş bırakırsan yerel komut satırı ayarı kullanılır.</p>
+<label>Codex<input id="codexModel" list="codexList" placeholder="Model kimliği"></label><label>Claude<input id="claudeModel" list="claudeList" placeholder="Model kimliği"></label>
+<datalist id="codexList"></datalist><datalist id="claudeList"><option>sonnet</option><option>opus</option><option>haiku</option></datalist>
+<label>Akış <select id="limit"><option value="0">Öneri → değerlendirme → son kontrol</option><option value="2">Tartışma · en çok 2 yanıt</option><option value="4">Tartışma · en çok 4 yanıt</option><option value="8">Tartışma · en çok 8 yanıt</option></select></label>
+<p>Ekibin sırası aşağıdaki gibidir. Mesajda ilk adı geçen ajan başlar. Değişiklikler sonraki istekte uygulanır.</p>
+<div id="people"></div><button id="newAgent">+ Ajan oluştur</button>
+<div id="profile" hidden><input id="alias" placeholder="Ajan adı"><select id="provider"><option>Codex</option><option>Claude</option></select>
+<input id="override" placeholder="Özel model (isteğe bağlı)">
+<input id="role" placeholder="Rol, örneğin eğitim editörü"><textarea rows="4" id="policy" placeholder="Bu ajanın kuralları"></textarea><button id="applyAgent">Ajanı kaydet</button></div></section>
+<section id="auditPanel"></section>
+<section id="board"><label><input type="checkbox" id="autoTasks"> Modelin belirttiği takip işlerini otomatik ekle</label><div class="row"><input id="taskText" placeholder="Yeni görev"><button id="taskAdd">Ekle</button></div><div id="lanes"></div></section>
+<section id="stats"></section></dialog>
+<script type="module" src="app.js"></script></html>
