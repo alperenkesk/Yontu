@@ -10,33 +10,48 @@ Bir ajan öneri hazırlasın, diğeri uygulasın, ilk ajan sonucu kontrol etsin.
 
 ## Hızlı başlangıç
 
-### 1. Bilgisayarını hazırla
+[ZIP’i indir](https://github.com/alperenkesk/Yontu/archive/refs/heads/main.zip) ve aç. Terminal’de klasöre gir. Mac’te `cd` yazıp bir boşluk bırak, klasörü Terminal’e sürükle ve Enter’a bas.
 
-Yontu macOS ve Linux üzerinde çalışır. Önce [Node.js 22 veya üzeri](https://nodejs.org/en/download) ve [Python 3](https://www.python.org/downloads/) kur. Tarayıcı olarak WebGL destekli güncel bir Chrome veya Safari kullanabilirsin.
+### Sadece ofisi denemek istiyorum
 
-Yontu bilgisayarındaki yapay zekâ araçlarını kullanır. Başlamak için aşağıdakilerden birini kurman yeterli. İkisini konuşturmak istiyorsan ikisini de kur.
-
-- [Codex kurulumu](https://developers.openai.com/codex/cli/) tamamlanınca Terminal’i aç, `codex` yaz ve hesabına giriş yap.
-- [Claude Code kurulumu](https://code.claude.com/docs/en/quickstart) tamamlanınca Terminal’de `claude` yaz ve hesabına giriş yap.
-
-Her aracın kendi ekranı açılıyorsa hazırsın. Yalnızca tarayıcıda hesabına giriş yapmak yeterli olmaz.
-
-### 2. Yontu’yu indir ve aç
-
-1. [Yontu ZIP dosyasını indir](https://github.com/alperenkesk/Yontu/archive/refs/heads/main.zip) ve sıkıştırılmış dosyayı aç.
-2. Açılan `Yontu-main` klasöründe `server.js` dosyasını bul.
-3. **Mac’te** aynı klasördeki `Yontu.command` dosyasına çift tıkla. Terminal penceresini açık bırak.
-4. **Linux’ta veya çift tıklama çalışmazsa** klasörü Terminal’de aç ve aşağıdaki komutu çalıştır. Mac’te Terminal’e `cd` yazıp bir boşluk bırakabilir, klasörü pencereye sürükleyip Enter’a basabilirsin.
+Python 3 varsa aşağıdaki tek komut yeterli. Node.js, hesap ve API anahtarı gerekmez.
 
 ```sh
-node server.js
+python3 -m http.server 8000 --bind 127.0.0.1 --directory web
 ```
 
-Ayrıca npm paketi kurman gerekmez. Terminal’de yerel adresi gördüğünde [Yontu’yu tarayıcıda aç](http://127.0.0.1:19842/). İşin bittiğinde Terminal’de **Ctrl+C** ile kapatabilirsin.
+[Demoyu aç](http://127.0.0.1:8000/?demo=1) → ekip büyüklüğünü seç → **Toplantıya çağır**. Örnek ekip gerçek model çağrısı yapmaz. Gece modunu dene veya bir ajanın adına tıklayarak odasına yaklaş.
 
-### 3. İlk mesajını gönder
+![Sekiz kişilik demo ofisi](demo.png)
+
+### Kendi hesabımla çalışmak istiyorum
+
+macOS veya Linux’ta proje klasöründe şu komutu çalıştır. Mac’te **Yontu.command** dosyasına çift tıklayarak da başlatabilirsin.
+
+```sh
+sh start.sh
+```
+
+Başlatıcı Node.js kurulumunu ve sürümünü kontrol eder. Eksikse [Node.js’in LTS sürümünü indir](https://nodejs.org/en/download) (22 veya üzeri), kur, Terminal’i yeniden aç ve komutu tekrar çalıştır. Ayrı bir `npm install` gerekmez. Sunum işlemleri için [Python 3](https://www.python.org/downloads/) kur.
+
+Terminal açık kalsın. [Yontu’yu aç](http://127.0.0.1:19842/) ve üst menüde **Bağlantılar** düğmesine bas. Sunucuyu kapatmak için çalıştığı Terminal’de Ctrl+C kullan.
+
+### Codex ve Claude nasıl bağlanır?
+
+Yontu aynı bilgisayarda açılmış komut satırı oturumlarını kullanır. **Oturum açık** yazıyorsa ilgili araç için kurulumu atla. Tek hesapla da başlayabilirsin.
+
+| Araç | İlk kurulum | Yeni bir Terminal penceresinde çalıştır |
+| --- | --- | --- |
+| Codex | [Codex’i kur](https://developers.openai.com/codex/cli/) | `codex login` |
+| Claude Code | [Claude Code’u kur](https://code.claude.com/docs/en/quickstart) | `claude auth login` |
+
+Tarayıcıdaki giriş adımlarını tamamla. Yontu’da **Bağlantılar → Tekrar kontrol et** düğmesine bas. Şifreni veya API anahtarını sohbete yazma. **Bulunamadı** mesajı devam ederse yeni bir Terminal açıp Yontu’yu yeniden başlat. Oturum kontrolü model kotasını doğrulamaz.
+
+### İlk mesaj ve proje
 
 Mesaj kutusunun altındaki **Tüm ekip** menüsünden kurduğun aracı seç. “Bana üç kısa proje fikri öner” yazıp **Gönder** düğmesine bas. Bu deneme için klasör seçmen gerekmez.
+
+Kendi dosyalarınla çalışmak için **Hafıza** bölümünde bir proje oluştur, **Klasör seç** ile klasörü bağla. **Kaynaklar** içinden göndermek istediğin belgeyi seç. **Gönderim kontrolü** ile içeriği gözden geçir. Çalışmayı hemen kesmek için **Esc** tuşuna bas.
 
 ## Birden fazla ajanla çalışma
 

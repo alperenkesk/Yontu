@@ -10,7 +10,7 @@ const host='127.0.0.1:19842'
 const watcher=spawn('python3',[fileURLToPath(new URL('watch.py',import.meta.url)),fileURLToPath(new URL('../.yontu-local/',import.meta.url))],{stdio:'ignore'})
 watcher.on('error',()=>{})
 process.on('exit',()=>watcher.kill())
-const assets={'/folders.js':'folders.js','/rooms.js':'rooms.js','/rounded.js':'rounded.js','/three.js':'three.js','/team.js':'team.js','/':'index.html','/app.js':'app.js','/stage.js':'stage.js','/style.css':'style.css'}
+const assets={'/boot.js':'boot.js','/folders.js':'folders.js','/rooms.js':'rooms.js','/rounded.js':'rounded.js','/three.js':'three.js','/team.js':'team.js','/':'index.html','/app.js':'app.js','/stage.js':'stage.js','/style.css':'style.css'}
 let active
 const sessionFiles=new Map()
 const server=createServer(async(req,res)=>{
@@ -19,12 +19,23 @@ const server=createServer(async(req,res)=>{
   const fail=n=>{res.writeHead(n);res.end()}
   if(req.headers.host!==host)return fail(403)
   try{
+    if(req.url==='/?demo=1')req.url='/'
     if(req.method==='GET'&&Object.hasOwn(assets,req.url)){
       const name=assets[req.url]
       res.setHeader('Content-Type',({'js':'text/javascript','html':'text/html','css':'text/css'})[name.split('.')[1]]+'; charset=utf-8')
       return res.end(await readFile(new URL('./web/'+name,import.meta.url)))
     }
     if(req.method!=='POST'||req.headers.origin!=='http://'+host||req.headers['content-type']!=='application/json')return fail(403)
+    if(req.url==='/connections'){
+      const status=(tool,args)=>new Promise(resolve=>{
+        const child=spawn(tool,args,{timeout:6000,stdio:'ignore',cwd:homedir()})
+        child.once('error',e=>resolve(e.code==='ENOENT'?'Bulunamadı':'Kontrol edilemedi'))
+        child.once('close',code=>resolve(code===0?'Oturum açık':'Girişi kontrol et'))
+      })
+      return res.end(JSON.stringify(await Promise.all([
+        status('codex',['login','status']),status('claude',['auth','status'])
+      ])))
+    }
     if(req.url==='/note'){
       let text=''
       req.setEncoding('utf8')
@@ -146,4 +157,10 @@ const server=createServer(async(req,res)=>{
   }catch{fail(400)}
 })
 for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{watcher.kill();active?.abort();server.close()})
+server.once('error',err=>{
+  if(err.code!=='EADDRINUSE')throw err
+  console.error('19842 bağlantı noktası kullanımda. Yontu zaten açıksa http://'+host+' adresine git. Yeni sürüm için önce eski sunucuyu Ctrl+C ile kapat.')
+  watcher.kill()
+  process.exitCode=1
+})
 server.listen(19842,'127.0.0.1',()=>console.log('Yontu · http://'+host))

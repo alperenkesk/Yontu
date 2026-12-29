@@ -156,29 +156,43 @@ function build(names){
  box(root,0,-.06,0,W+2.34,.12,D,wood)
  const front=D/2-3.5
  const sections=plan.rooms
- for(const {name,x,z} of sections){
+ for(const {name,x,z,interior} of sections){
   const n=names.indexOf(name),col=colors[n]||gold
   const g=group(root,x,0,z)
   const label=name??'CEO'
   zones.push({x,z,label})
+  if(interior){
+   box(g,0,.52,-2.83,6.55,1.04,.24,walnut)
+   box(g,0,1.08,-2.83,6.56,.08,.29,oak)
+   box(g,0,1.61,-2.83,6.46,1,.06,glass)
+   box(g,0,2.14,-2.83,6.52,.07,.1,black)
+   tag(g,label,0,2.15,-2.68).rotation.x=-.54
+   for(const side of [-1,1])plant(g,side*2.18,-2.18)
+  }else{
   box(g,0,1.87,-2.93,6.57,3.74,.16,black)
   box(g,0,2,-2.83,6.29,2.92,.04,windowMat)
   for(let i=-2;i<=2;i++)box(g,i*1.03,2,-2.77,.048,2.98,.07,black)
   box(g,0,.45,-2.72,6.47,.9,.24,walnut)
   box(g,0,3.67,-2.72,6.55,.058,.14,lit)
   tag(g,label,0,3.19,-2.61)
+  }
   for(const s of [-1,1]){
    box(g,s*3.24,.36,-.48,.1,.72,4.94,walnut)
+   if(interior){
+    box(g,s*3.24,1.24,-.48,.07,1.04,4.94,glass)
+    box(g,s*3.24,1.79,-.48,.09,.07,4.94,oak)
+   }else{
    box(g,s*3.24,1.98,-.51,.055,2.57,4.77,glass)
    box(g,s*3.24,3.29,-.5,.08,.08,4.89,black)
    for(let i=0;i<4;i++)box(g,s*3.24,1.72,-2.87+i*1.61,.069,3.23,.07,black)
+   }
    box(g,s*2.09,.34,2.22,2.28,.68,.11,walnut)
    box(g,s*2.09,.7,2.22,2.28,.055,.14,oak)
   }
   work(g,name,col)
   const light=new T.PointLight(0xffc77d,night?8:.7,5,1.6)
   light.position.set(-1.06,2.06,.4);g.add(light);lamps.push(light)
-  for(const side of [-1,1]){
+  for(const side of interior?[]:[-1,1]){
    box(g,side*2.91,1.08,-1.28,.48,2.14,2.45,walnut)
    for(let j=0;j<4;j++)box(g,side*2.64,.36+j*.51,-1.28,.07,.035,2.26,oak)
    for(let j=0;j<8;j++)box(g,side*2.59,.59,-2.21+j*.15,.17,.36,.12,[ivory,green,gold,black][j%4])
@@ -189,6 +203,31 @@ function build(names){
   }
  }
  const half=W/2
+ if(D>15){
+  const aisle=sections[0].z+4.1
+  box(root,0,.013,aisle,W+1,.025,1.55,0x385354)
+  for(const side of [-1,1]){
+   box(root,0,.031,aisle+side*.67,W+1,.012,.034,gold)
+   if(sections.length%2){
+    const x=side*(half-1.64),z=sections.at(-1).z
+    box(root,x,.04,z,2.65,.08,5.15,0x476960,.04)
+    for(const sign of [-1,1])plant(root,x,z+sign*1.92)
+    box(root,x,.38,z,1.48,.74,2.42,walnut,.12)
+    box(root,x,.84,z,1.52,.24,2.44,0xb57550,.1)
+    box(root,x+side*.63,1.19,z,.27,.72,2.44,0xb57550,.1)
+   }
+   if(W<25)continue
+   const nook=group(root,side*(half/2+.3),0,front)
+   box(nook,0,.018,0,3.6,.036,5.75,0x637972,.015)
+   for(const sign of [-1,1]){
+    chair(nook,0,sign*1.49,false,sign>0?Math.PI:0)
+    plant(nook,sign*1.25,sign*2.2)
+   }
+   cyl(nook,0,.48,0,.23,.96,black)
+   cyl(nook,0,1,0,1,.12,oak)
+   cyl(nook,0,1.17,0,.15,.22,ivory)
+  }
+ }
  const meet=group(root,0,0,front)
  zones.push({x:0,z:front,label:'Toplantı'})
  tag(meet,'TOPLANTI',0,.46,3.08)
@@ -262,20 +301,20 @@ function theme(){
  $('night').textContent=night?'Gündüz':'Gece';dirty=true
 }
 function camera(){
- const unit=Math.min(w/(plan.width+plan.depth*.24+3),h/(plan.depth*.8+8))*zoom
+ const unit=plan.depth>15?Math.min(w/(plan.width+5),Math.max(h*.55,h-204)/(plan.depth*.84+4))*zoom:Math.min(w/(plan.width+plan.depth*.24+3),h/(plan.depth*.8+8))*zoom
  const a=w/unit/2,b=h/unit/2
  Object.assign(cam,{left:-a,right:a,bottom:-b,top:b})
  cam.position.set(fx+50*Math.sin(yaw)*Math.cos(pitch),1+50*Math.sin(pitch),fz+50*Math.cos(yaw)*Math.cos(pitch))
  cam.lookAt(fx,1,fz);cam.updateProjectionMatrix();dirty=true
 }
-function reset(){$('roomAction').hidden=true;fx=fz=0;zoom=1;yaw=.19;pitch=.82;$('camera').selectedIndex=0;camera()}
+function reset(){$('roomAction').hidden=true;fx=fz=0;zoom=1;yaw=plan.depth>15?.08:.19;pitch=plan.depth>15?.93:.82;$('camera').selectedIndex=0;camera()}
 function focus(i){
  if(!i)return reset()
  $('camera').selectedIndex=i
  const z=zones[i-1]
  const action=$('roomAction')
  const labels={'Arşiv':'Arşivi aç','Toplantı':'Ekibe yaz','Görevler':'Panoyu aç','Test odası':'Gönderimleri incele','CEO':'Ajanları yönet'}
- action.hidden=false
+ action.hidden=area.dataset.demo==="true"
  action.textContent=labels[z.label]||z.label+' ile konuş'
  action.onclick=()=>area.dispatchEvent(new CustomEvent('roomaction',{detail:z.label}))
  fx=z.x;fz=z.z;zoom=Math.max(1.45,plan.width/(z.label==='Toplantı'?13:z.label==='Görevler'?6:10));yaw=.1;pitch=z.label==='Görevler'?.35:.78;camera()
