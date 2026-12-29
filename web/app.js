@@ -43,8 +43,24 @@ $('usage').onclick=()=>{
   }).catch(()=>msg.textContent='Codex kotası alınamadı.')
   show('stats','Oturum kullanımı')
 }
+// Connection state belongs to this session, never to the saved project.
+let connected=null
+const available=a=>connected===null||connected.has(a.provider)
+const readyAgents=()=>project.agents.filter(a=>a.enabled&&available(a))
+export function setConnections(providers){
+  const changed=!connected||connected.size!==providers.length||providers.some(name=>!connected.has(name))
+  connected=new Set(providers)
+  roster()
+  const team=readyAgents()
+  if(!active&&changed){
+    if(team.length===1)$('mode').value=team[0].name
+    else if(team.length>1)$('mode').value='auto'
+    routePreview()
+  }
+  return team.map(a=>a.name)
+}
 function job(){
-  return {document:documentFile?.document,edit:!!documentFile&&$('revise').checked&&!/sadece kontrol|yalnızca incele|değiştirme|düzenleme yapma/i.test(input.value),agents:memory().agents,limit:Number($('limit').value),autoTasks:$('autoTasks').checked,text:input.value,mode:$('mode').value,history,files:[...files,...relevant()],rules:instructions(),
+  return {document:documentFile?.document,edit:!!documentFile&&$('revise').checked&&!/sadece kontrol|yalnızca incele|değiştirme|düzenleme yapma/i.test(input.value),agents:memory().agents?.filter(available),limit:Number($('limit').value),autoTasks:$('autoTasks').checked,text:input.value,mode:$('mode').value,history,files:[...files,...relevant()],rules:instructions(),
     models:{Codex:$('codexModel').value.trim(),Claude:$('claudeModel').value.trim()}}
 }
 function render(){
@@ -238,7 +254,7 @@ function status(name,phase){
 }
 $('example').onclick=()=>{
   if(input.value&&!confirm('Mevcut taslağın yerine örnek isteği yerleştir?'))return
-  input.value=$('mode').value==='auto'?'@Codex Bir okuma grubu için üç etkinlik öner.\n@Claude Birini seç ve kısa bir davet yaz.':'Bir okuma grubu için üç etkinlik öner.'
+  input.value=$('mode').value==='auto'&&readyAgents().some(a=>a.name==='Codex')&&readyAgents().some(a=>a.name==='Claude')?'@Codex Bir okuma grubu için üç etkinlik öner.\n@Claude Birini seç ve kısa bir davet yaz.':'Bir okuma grubu için üç etkinlik öner.'
   input.dispatchEvent(new Event('input'));input.focus()
 }
 
@@ -329,6 +345,7 @@ input.form.onsubmit=async e=>{
   const command=input.value.trim()
   if(command==='/dur'){input.value='';routePreview();stop();return}
   if(command==='/usage'){input.value='';routePreview();$('usage').click();return}
+  if(!active&&(!connected||!connected.size))return $('connections')?.click()
   if(active&&$('send').disabled)return
   if(!active&&(loading||$('chooseFolder').disabled))return
   const pending=++serial,requested=input.value
@@ -594,14 +611,15 @@ function roster(){
   project.agents.forEach((a,i)=>{
     const row=add($('people'),'div','')
     add(row,'b',a.name+' · '+a.provider+' · '+(a.model||project[a.provider+'Model']||'Varsayılan'))
-    add(row,'small',a.role)
+    add(row,'small',available(a)?a.role:'Bağlantı bekleniyor · '+a.provider)
     add(row,'button',a.enabled?'Ekipte ✓':'Pasif').onclick=()=>{a.enabled=!a.enabled;saveTeam()}
     add(row,'button','Düzenle').onclick=()=>editAgent(a)
     if(i)add(row,'button','↑').onclick=()=>{project.agents.splice(i,1);project.agents.splice(i-1,0,a);saveTeam()}
     add(row,'button','Sil').onclick=()=>{if(confirm(a.name+' silinsin mi?')){project.agents.splice(i,1);saveTeam()}}
     const option=add($('mode'),'option',a.name)
-    option.selected=mode===a.name
-    if(a.enabled){const chip=add(bar,'button',a.name);chip.dataset.floor='Oda '+bar.children.length;chip.onclick=()=>{$('mode').value=a.name;$('mode').dispatchEvent(new Event('change'));input.focus()}}
+    option.disabled=!available(a)
+    option.selected=!option.disabled&&mode===a.name
+    if(a.enabled&&available(a)){const chip=add(bar,'button',a.name);chip.dataset.floor='Oda '+bar.children.length;chip.onclick=()=>{$('mode').value=a.name;$('mode').dispatchEvent(new Event('change'));input.focus()}}
   })
   $('newAgent').disabled=project.agents.length>=8;routePreview()
 }
@@ -850,6 +868,7 @@ function routePreview(){
   const area=$('route')
   area.replaceChildren()
   if(!input.value.trim())return
+  if(!active&&connected?.size===0){area.textContent='Göndermek için Bağlantılar bölümünden bir hesap bağla.';return}
   if(active){area.textContent=active.edit?'Codex ek bilgiyi kontrol eder. Gerekirse Claude kopyayı günceller ve Codex tekrar denetler.':'Ek bilgi sonraki yanıta aktarılır. Son turdaysan aynı ajan tekrar yanıtlar.';return}
   try{
     const steps=sequence(job())
@@ -887,7 +906,7 @@ function syncDesk(){
   $('tasks').textContent='Görevler · '+open
   $('scene').dataset.tasks=JSON.stringify(stages.map((_,i)=>project.tasks.filter(t=>t.stage===i).length))
   $('brief').textContent=[$('recall').checked?$('density').value+' hafıza':'Yerel bağlam',open+' açık iş',documentFile?.document.name||'',$('recall').checked?'Claude Code bağlı':''].filter(Boolean).join(' · ')
-  $('modelSummary').textContent=['Codex','Claude'].map(p=>p+' › '+($(p.toLowerCase()+'Model').value||'Otomatik')).join('    ·    ')
+  $('modelSummary').textContent=['Codex','Claude'].filter(provider=>available({provider})).map(p=>p+' › '+($(p.toLowerCase()+'Model').value||'Otomatik')).join('    ·    ')
   $('chars').textContent=Array.from(input.value).length.toLocaleString('tr-TR')+' karakter'
   $('quickTopic').value=$('topic').value
   $('quickLimit').value=$('limit').value

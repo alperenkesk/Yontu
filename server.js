@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url'
 import {createServer} from 'node:http'
 import {readdir,readFile} from 'node:fs/promises'
 import {run,codexLimits,claudeModels} from './engine.js'
-const host='127.0.0.1:19842'
+let host
 const watcher=spawn('python3',[fileURLToPath(new URL('watch.py',import.meta.url)),fileURLToPath(new URL('../.yontu-local/',import.meta.url))],{stdio:'ignore'})
 watcher.on('error',()=>{})
 process.on('exit',()=>watcher.kill())
@@ -30,7 +30,7 @@ const server=createServer(async(req,res)=>{
       const status=(tool,args)=>new Promise(resolve=>{
         const child=spawn(tool,args,{timeout:6000,stdio:'ignore',cwd:homedir()})
         child.once('error',e=>resolve(e.code==='ENOENT'?'Bulunamadı':'Kontrol edilemedi'))
-        child.once('close',code=>resolve(code===0?'Oturum açık':'Girişi kontrol et'))
+        child.once('close',code=>resolve(code===0?'Oturum açık':code===null?'Kontrol edilemedi':'Girişi kontrol et'))
       })
       return res.end(JSON.stringify(await Promise.all([
         status('codex',['login','status']),status('claude',['auth','status'])
@@ -157,10 +157,24 @@ const server=createServer(async(req,res)=>{
   }catch{fail(400)}
 })
 for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{watcher.kill();active?.abort();server.close()})
-server.once('error',err=>{
-  if(err.code!=='EADDRINUSE')throw err
-  console.error('19842 bağlantı noktası kullanımda. Yontu zaten açıksa http://'+host+' adresine git. Yeni sürüm için önce eski sunucuyu Ctrl+C ile kapat.')
-  watcher.kill()
-  process.exitCode=1
+let port=19842
+server.on('error',err=>{
+  if(err.code!=='EADDRINUSE'||!port)throw err
+  port=port<19862?port+1:0
+  server.listen(port,'127.0.0.1')
 })
-server.listen(19842,'127.0.0.1',()=>console.log('Yontu · http://'+host))
+server.once('listening',()=>{
+  const actual=server.address().port
+  host='127.0.0.1:'+actual
+  const url='http://'+host+'/'
+  if(actual!==19842)console.log('Varsayılan adres kullanımda. Diğer oturum açık kaldı. Her adresin tarayıcı hafızası ayrıdır.')
+  console.log('Yontu hazır · '+url+'\nBu pencereyi açık tut. Kapatmak için Ctrl+C kullan.')
+  if(process.env.YONTU_OPEN==='1'){
+    const browser=spawn(process.platform==='darwin'?'open':'xdg-open',[url],{stdio:'ignore'})
+    const manual=()=>console.log('Tarayıcı açılmazsa yukarıdaki adresi aç.')
+    browser.once('error',manual)
+    browser.once('exit',code=>{if(code)manual()})
+    browser.unref()
+  }
+})
+server.listen(port,'127.0.0.1')

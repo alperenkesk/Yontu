@@ -34,7 +34,17 @@ sh start.sh
 
 Başlatıcı Node.js kurulumunu ve sürümünü kontrol eder. Eksikse [Node.js’in LTS sürümünü indir](https://nodejs.org/en/download) (22 veya üzeri), kur, Terminal’i yeniden aç ve komutu tekrar çalıştır. Ayrı bir `npm install` gerekmez. Sunum işlemleri için [Python 3](https://www.python.org/downloads/) kur.
 
-Terminal açık kalsın. [Yontu’yu aç](http://127.0.0.1:19842/) ve üst menüde **Bağlantılar** düğmesine bas. Sunucuyu kapatmak için çalıştığı Terminal’de Ctrl+C kullan.
+Tarayıcı otomatik açılır. Açılmazsa Terminal’de **Yontu hazır** yazısının yanındaki adresi kopyala. Terminal’i açık tut. İşin bittiğinde Ctrl+C ile kapatabilirsin.
+
+> Yontu önce 19842 numaralı portu dener. Bu adres doluysa açık uygulamayı kapatmadan başka bir port seçer. Tarayıcı her adresin proje ve sohbet kayıtlarını ayrı tutar. Önceki kayıtlarını göremiyorsan eski sekmenin adresini kontrol et.
+
+İlk açılışta **Yontu’ya hoş geldin** ekranı gelir.
+
+- **Bir hesap hazırsa** o ajanla başla. Diğer sağlayıcının profilleri otomatik olarak beklemeye alınır.
+- **İki hesap da hazırsa** Ofise geç → Örnek görev yaz → Gönder adımlarını izle.
+- **Henüz giriş yapmadıysan** bir araç seç ve **Nasıl bağlarım?** bölümünü aç. İstersen doğrudan hesapsız demoyu dene.
+
+Sonradan hesap bağlamak için **Bağlantılar → Tekrar kontrol et** yolunu kullan. Daha önce pasifleştirdiğin ajanlar kapalı kalır.
 
 ### Codex ve Claude nasıl bağlanır?
 

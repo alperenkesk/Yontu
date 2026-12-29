@@ -7,4 +7,5 @@ if ! node -e 'process.exit(Number(process.versions.node.split(".")[0])>=22?0:1)'
   exit 1
 fi
 command -v python3 >/dev/null || echo 'Sunum işlemleri için Python 3 kur. https://python.org/downloads/'
+export YONTU_OPEN="${YONTU_OPEN:-1}"
 exec node server.js

@@ -2,6 +2,12 @@
 
 [README dosyasına dön](README.md)
 
+## Başlatma ve hesap seçimi
+
+`sh start.sh` tarayıcıyı açar. Bunun yerine yalnızca sunucuyu başlatmak için `YONTU_OPEN=0 sh start.sh` çalıştırabilirsin. Adresi Terminal’den al. Tarayıcı verileri port ve tarayıcı profiline bağlıdır.
+
+Bağlantı kontrolü Codex ve Claude Code’un oturum durumunu okur. Sohbet mesajı göndermez. Kullanılamayan sağlayıcının ajanları görev sırasından geçici olarak çıkarılır. Profiller ve kurallar silinmez. Birden fazla etkin profil aynı hesaba bağlıysa ekip olarak çalışabilirler.
+
 ## İlk çalışma
 
 1. **Ajanlar** içinde Codex ve Claude için varsayılan modeli ayarla veya boş bırak. Aynı sağlayıcıya bağlı farklı ad, rol, model ve kurallarla sekiz adede kadar profil oluşturabilirsin. Profilin kendi modeli önceliklidir. Pasif ajan ekip sırasına girmez, tek başına seçilebilir.

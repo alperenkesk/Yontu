@@ -9,7 +9,7 @@ if(demo){
   <select id="mode" hidden></select>
   <button id="meet">Toplantıya çağır</button>
   <p>Bir isme tıklayarak odasına yaklaş. Genel görünüme dönmek için Ortala’yı seç.</p>
-  <h3>Gerçek ajanlarla çalış</h3><p>Proje klasöründe Terminal’i açıp <code>sh start.sh</code> çalıştır. Ardından <a href="http://127.0.0.1:19842/">yerel ofise geç</a> ve Bağlantılar’ı aç.</p></article>`
+  <h3>Gerçek ajanlarla çalış</h3><p>Proje klasöründe Terminal’i açıp <code>sh start.sh</code> çalıştır. Terminal’de gösterilen adresi aç ve kurulum adımlarını izle.</p></article>`
   const names=['Codex','Claude','Editör','Analist','Tasarımcı','Denetçi','Yazar','Planlayıcı']
   const bar=document.querySelector('.roster')
   const state=$('scene').dataset
@@ -36,33 +36,93 @@ if(demo){
   await import('./stage.js')
   state.demo='true'
 }else{
-  await import('./app.js')
+  const {setConnections}=await import('./app.js')
   const btn=document.createElement('button')
   btn.id='connections'
   btn.textContent='Bağlantılar'
   $('settings').before(btn)
   const panel=document.createElement('dialog')
   panel.className='tutorial'
-  panel.innerHTML=`<form method="dialog"><button>Kapat</button></form><h2>Hesapları bağla</h2>
-  <p>Yontu bilgisayarındaki oturumları kullanır. Şifreni veya anahtarını sohbete yazma. Bir araç yeterli.</p>
-  <h3>Codex · <span id="cx"></span></h3>
-  <a href="https://developers.openai.com/codex/cli/" target="_blank" rel="noopener">Codex’i kur</a>
-  <p>Terminal’de <code>codex login</code> çalıştır ve tarayıcıda giriş yap.</p>
-  <h3>Claude Code · <span id="cl"></span></h3>
-  <a href="https://code.claude.com/docs/en/quickstart" target="_blank" rel="noopener">Claude Code’u kur</a>
-  <p>Terminal’de <code>claude auth login</code> çalıştır ve giriş yap.</p>
-  <button id="checkLogin">Tekrar kontrol et</button>
-  <p>Yeni kurduğun araç bulunamazsa Yontu’yu yeniden başlat. Tek hesapla çalışırken mesaj kutusundan o ajanı seç. İkisi de hazırsa Tüm ekip’i kullan.</p>`
+  const key='yontu.welcome.v1'
+  let first=true
+  try{first=!localStorage.getItem(key)}catch{}
+  panel.classList.add('setup')
+  panel.setAttribute('aria-labelledby','setupTitle')
+  panel.innerHTML=`<div class="top"><strong>Yontu · Bağlantılar</strong><button id="later">Kapat ×</button></div>
+  <h2 id="setupTitle"></h2>
+  <p>Başlamak için tek hesap yeterli. Yontu bu bilgisayardaki oturumları kullanır. Şifreni veya API anahtarını buraya yazma.</p>
+  <div id="providers"></div>
+  <p id="setupHint" role="status"></p>
+  <div class="row"><button id="checkLogin">Tekrar kontrol et</button><button id="enterOffice" disabled>Ofise geç</button></div>
+  <a href="/?demo=1" target="_blank" rel="noopener">Hesapsız demoyu dene ↗</a>`
   document.body.append(panel)
-  async function check(){
-    $('cx').textContent=$('cl').textContent='Kontrol ediliyor…'
-    try{
-      const r=await fetch('/connections',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
-      const [cx,cl]=await r.json()
-      $('cx').textContent=cx
-      $('cl').textContent=cl
-    }catch{$('cx').textContent=$('cl').textContent='Sunucuya ulaşılamadı'}
+  const tools=[
+    ['Codex','cx','codex login','https://developers.openai.com/codex/cli/'],
+    ['Claude','cl','claude auth login','https://code.claude.com/docs/en/quickstart']
+  ]
+  for(const [name,id,command,url] of tools){
+    const card=document.createElement('section')
+    card.innerHTML=`<h3>${name==='Claude'?'Claude Code':name} <span id="${id}"></span></h3>
+    <details><summary>Nasıl bağlarım?</summary>
+    <p>1. <a href="${url}" target="_blank" rel="noopener">${name} kurulumunu aç ↗</a> ve kurulumu tamamla.</p>
+    <p>2. Yeni bir Terminal penceresi aç. Bu komutu yapıştırıp Enter’a bas.</p>
+    <code>${command}</code> <button>Kopyala</button>
+    <p>3. Tarayıcıda giriş yapıp burada <b>Tekrar kontrol et</b> düğmesine bas.</p></details>`
+    const copy=card.querySelector('button')
+    copy.onclick=async()=>{
+      try{await navigator.clipboard.writeText(command);copy.textContent='Kopyalandı'}
+      catch{copy.textContent='Komutu elle kopyala'}
+    }
+    $('providers').append(card)
   }
-  btn.onclick=()=>{panel.showModal();check()}
+  let checking=false
+  async function check(){
+    if(checking)return
+    checking=true
+    $('enterOffice').disabled=$('checkLogin').disabled=true
+    $('setupHint').textContent='Oturumlar kontrol ediliyor…'
+    for(const [,id] of tools)$(id).textContent='Kontrol ediliyor…'
+    try{
+      const r=await fetch('/connections',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(9500)})
+      if(!r.ok)throw Error()
+      const states=await r.json()
+      const online=[]
+      tools.forEach(([name,id],i)=>{
+        const ok=states[i]==='Oturum açık'
+        if(ok)online.push(name)
+        const label=$(id)
+        label.textContent=states[i]
+        label.dataset.ready=String(ok)
+        const details=label.closest('section').querySelector('details')
+        details.open=false
+        details.hidden=ok
+      })
+      const team=setConnections(online)
+      $('enterOffice').disabled=!online.length
+      $('enterOffice').textContent=team.length===1?team[0]+' ile başla':team.length?'Ofise geç':'Ajanları düzenle'
+      $('setupHint').textContent=!online.length?'Bir araç seç ve “Nasıl bağlarım?” adımlarını izle. Yeni kurulan araç bulunamazsa Yontu’yu yeniden başlat.':
+        !team.length?'Bağlı hesap için etkin bir ajan oluştur veya mevcut ajanı etkinleştir.':
+        (team.length===1?team[0]+' hazır.':'Ekibin hazır. Mesajda önce çağırdığın ajan başlar.')+' İlk deneme için “Örnek görev yaz” düğmesini kullan.'
+      if(!online.length&&!document.querySelector('dialog[open]'))openPanel()
+    }catch{
+      $('setupHint').textContent='Bağlantı kontrolü tamamlanamadı. Terminal penceresinin açık olduğunu doğrula ve tekrar dene.'
+      for(const [,id] of tools)$(id).textContent='Kontrol edilemedi'
+    }finally{checking=false;$('checkLogin').disabled=false}
+  }
+  function openPanel(){
+    $('setupTitle').textContent=first?'Yontu’ya hoş geldin':'Hesaplarını yönet'
+    panel.showModal()
+  }
+  $('later').onclick=()=>panel.close()
+  $('enterOffice').onclick=()=>{
+    first=false
+    try{localStorage.setItem(key,'1')}catch{}
+    panel.close()
+    if(!document.querySelector('.roster button'))$('settings').click()
+    else $('message').focus()
+  }
+  btn.onclick=()=>{openPanel();check()}
   $('checkLogin').onclick=check
+  if(first)openPanel()
+  check()
 }

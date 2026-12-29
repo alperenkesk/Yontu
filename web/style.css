@@ -358,3 +358,15 @@ dialog #tabs button[aria-pressed=true],dialog #newAgent,dialog #applyAgent,dialo
  #work .top #save{display:inline-block}
  #work #state{width:100%}
 }
+dialog.setup{width:min(540px,96vw);max-height:92dvh}
+.setup h2{margin:14px 0 8px;font:650 27px/1.2 system-ui;letter-spacing:-.04em}
+.setup p{margin:8px 0 14px;font-size:14px}
+.setup section{padding:14px 16px;border:1px solid var(--line);border-radius:14px;margin:10px 0}
+.setup h3{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:16px;margin:0}
+.setup h3 span{font-size:12px;background:var(--soft);border-radius:14px;padding:4px 9px}
+.setup h3 span[data-ready=true],#setupHint{color:var(--accent);background:var(--tint)}
+.setup summary{font-size:14px;margin-top:8px}
+.setup a{font-size:14px}
+.setup .row{justify-content:space-between}
+#setupHint{padding:12px;border-radius:12px;margin:14px 0}
+#enterOffice{background:var(--accent);color:var(--panel);overflow-wrap:anywhere}
