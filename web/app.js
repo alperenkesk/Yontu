@@ -109,15 +109,113 @@ $('files').onchange=async e=>{
 function stamp(at){
   return at&&Number.isFinite(Date.parse(at))?new Date(at).toLocaleString('tr-TR',{dateStyle:'medium',timeStyle:'short'}):'Tarih kaydedilmemiş'
 }
+function inline(parent,line){
+  for(const bit of line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g)){
+    if(bit.startsWith('**')&&bit.endsWith('**')&&bit.length>4)add(parent,'strong',bit.slice(2,-2))
+    else if(bit.startsWith('`')&&bit.endsWith('`')&&bit.length>2)add(parent,'code',bit.slice(1,-1))
+    else parent.append(bit)
+  }
+}
+function format(body,text){
+  const lines=text.replace(/\r/g,'').split('\n')
+  const cells=s=>s.trim().replace(/^\||\|$/g,'').split('|').map(v=>v.trim())
+  let list
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i],trim=line.trim()
+    if(trim.startsWith('```')){
+      const code=[]
+      while(++i<lines.length&&!lines[i].trim().startsWith('```'))code.push(lines[i])
+      const block=trim==='```json'?add(body,'details',''):body
+      if(block!==body)add(block,'summary','Teknik değişiklikler · JSON')
+      add(block,'pre',code.join('\n'))
+    }else if(trim.includes('|')&&lines[i+1]?.includes('|')&&cells(lines[i+1]).every(c=>/^:?-{2,}:?$/.test(c))){
+      const wrap=add(body,'div','');wrap.className='tableWrap'
+      const table=add(wrap,'table','')
+      const row=(s,tag)=>{const tr=add(table,'tr','');for(const c of cells(s))inline(add(tr,tag,''),c)}
+      row(trim,'th');i++
+      while(lines[i+1]?.includes('|'))row(lines[++i],'td')
+    }else if(/^([-*+] |\d+[.)] )/.test(trim)){
+      const kind=/^\d/.test(trim)?'ol':'ul'
+      if(list?.localName!==kind){list=add(body,kind,'');if(kind==='ol')list.start=parseInt(trim)}
+      inline(add(list,'li',''),trim.replace(/^([-*+] |\d+[.)] )/,''))
+      continue
+    }else if(/^#{1,6} /.test(trim))inline(add(body,'h3',''),trim.replace(/^#+ /,''))
+    else if(trim==='---')add(body,'hr','')
+    else if(trim)inline(add(body,trim.startsWith('> ')?'blockquote':'p',''),trim.replace(/^> /,''))
+    list=null
+  }
+}
+const expand=add($('work').querySelector('.top'),'button','Genişlet')
+expand.id='expand'
+expand.setAttribute('aria-pressed','false')
+expand.onclick=()=>{
+  const wide=document.body.classList.toggle('wideChat')
+  expand.setAttribute('aria-pressed',String(wide))
+  expand.textContent=wide?'Ofise dön':'Genişlet'
+}
+let live
+const nearEnd=()=>log.scrollHeight-log.scrollTop-log.clientHeight<80
+function syncLatest(){$('latest').hidden=nearEnd()||!history.length}
+log.addEventListener('scroll',syncLatest,{passive:true})
+$('latest').onclick=()=>{log.scrollTop=log.scrollHeight;syncLatest()}
+new ResizeObserver(syncLatest).observe(log)
+function beginReply(name){
+  const follow=nearEnd()
+  const row=add(log,'section','');row.className='reply pending'
+  add(row,'b',name)
+  const state=add(row,'small','Yanıt hazırlanıyor')
+  const body=add(row,'div','');body.className='prose'
+  const started=Date.now()
+  live={row,body,state,text:'',timer:setInterval(()=>{
+    state.textContent=(live.text?'Yazıyor':'Yanıt hazırlanıyor')+' · '+Math.floor((Date.now()-started)/1000)+' sn'
+  },1000)}
+  if(follow)log.scrollTop=log.scrollHeight
+  syncLatest()
+}
+function appendReply(e){
+  const current=live
+  if(!current)return
+  current.text=(e.reset?'':current.text)+e.delta
+  if(current.frame)return
+  current.frame=setTimeout(()=>{
+    current.frame=null
+    const follow=nearEnd()
+    current.state.textContent='Yazıyor…'
+    current.body.replaceChildren()
+    format(current.body,current.text.replace(/\n\[(SON|SOR|REVIZE|UYGUN)\]?\s*$/,''))
+    if(follow)log.scrollTop=log.scrollHeight
+  syncLatest()
+  },60)
+}
+function stopReply(){
+  if(!live)return
+  clearInterval(live.timer);clearTimeout(live.frame)
+  live.row.remove();live=null
+}
 function say(agent,text,restore=false,at=restore?null:new Date().toISOString()){
+  const mine=agent==='Sen',follow=restore||nearEnd()||!history.length
+  const y=log.scrollTop
+  if(!mine)stopReply()
   if(!history.length)log.replaceChildren()
   history.push({agent,text,at})
   if(project.remember&&!restore){project.chat=history;persist()}
-  add(log,'b',agent)
-  add(log,'time',stamp(at))
-  if(agent==='Sen')add(log,'p',text).className='user'
-  else add(log,'p',text)
-  const actions=add(log,'div','')
+  const row=add(log,'section','')
+  row.setAttribute('aria-label',agent+' · '+stamp(at))
+  row.className='reply'+(mine?' mine':'')
+  add(row,'b',agent)
+  add(row,'time',stamp(at))
+  if(mine)add(row,'p',text).className='user'
+  else{
+    const body=add(row,'div','');body.className='prose'
+    format(body,text)
+  }
+  const actions=add(row,'div','')
+  const copy=add(actions,'button','Kopyala')
+  copy.onclick=async()=>{
+    try{await navigator.clipboard.writeText(text);copy.textContent='Kopyalandı'}
+    catch{copy.textContent='Kopyalanamadı'}
+    setTimeout(()=>copy.textContent='Kopyala',1800)
+  }
   if(agent!=='Sen')add(actions,'button','↓ .md').onclick=()=>{
     const a=document.createElement('a')
     a.href=URL.createObjectURL(new Blob([text],{type:'text/markdown'}))
@@ -126,7 +224,8 @@ function say(agent,text,restore=false,at=restore?null:new Date().toISOString()){
   actions.className='actions'
   add(actions,'button','+ Görev').onclick=()=>{ $('tasks').click();$('taskText').value=text }
   add(actions,'button','Karara dönüştür').onclick=()=>{ $('library').click();tab(1);$('entry').value=text }
-  log.scrollTop=log.scrollHeight
+  log.scrollTop=follow?log.scrollHeight:y
+  syncLatest()
 }
 function status(name,phase){
   for(const el of document.querySelectorAll('.roster button'))el.classList.toggle('live',name===el.textContent)
@@ -139,7 +238,7 @@ function status(name,phase){
 }
 $('example').onclick=()=>{
   if(input.value&&!confirm('Mevcut taslağın yerine örnek isteği yerleştir?'))return
-  input.value='Slayt 4.2 için Codex, tasarımı kontrol et.'
+  input.value=$('mode').value==='auto'?'@Codex Bir okuma grubu için üç etkinlik öner.\n@Claude Birini seç ve kısa bir davet yaz.':'Bir okuma grubu için üç etkinlik öner.'
   input.dispatchEvent(new Event('input'));input.focus()
 }
 
@@ -190,6 +289,7 @@ async function start(data){
       for(const line of lines){
         const e=JSON.parse(line)
         if(e.error)throw Error(e.error)
+        if(typeof e.delta==='string'){appendReply(e);continue}
         if(e.note){say('Sen',e.note);continue}
         if(e.changes){
           output={original,changes:e.changes};$('copy').hidden=false;$('pdf').hidden=!original.data;continue
@@ -209,6 +309,7 @@ async function start(data){
           $('audit').textContent='Gönderim kontrolü · '+audit.length
           if(dialog.open&&!$('auditPanel').hidden)showAudit()
           if(e.action)turnCount=e.phase+(e.action==='revise'?2:1)
+          beginReply(e.agent)
           status(e.agent,e.phase)
           if(e.action)$('state').textContent=e.agent+(e.action==='revise'?' · Kopya güncelleniyor':' · Ek bilgi kontrolü')
         }
@@ -219,7 +320,7 @@ async function start(data){
     if(!input.value&&!history.some(m=>m.agent==='Sen'&&m.text===JSON.parse(data).text))input.value=JSON.parse(data).text
     if(ctl.signal.aborted)status('Durduruldu')
     else{status('Çalışma durdu');add(log,'p',e.message);log.scrollTop=log.scrollHeight}
-  }finally{$('send').textContent='Gönder ↗';$('pause').hidden=true;active=null;routePreview();$('stop').disabled=true;$('clear').disabled=false;$('project').disabled=$('newProject').disabled=$('forget').disabled=false}
+  }finally{stopReply();$('send').textContent='Gönder ↗';$('pause').hidden=true;active=null;routePreview();$('stop').disabled=true;$('clear').disabled=false;$('project').disabled=$('newProject').disabled=$('forget').disabled=false}
 }
 let running=Promise.resolve()
 input.form.onsubmit=async e=>{
@@ -245,8 +346,9 @@ input.form.onsubmit=async e=>{
   }
   if(pending!==serial||requested!==input.value)return
   $('stop').disabled=false
+  if($('recall').checked)$('state').textContent='Kaynaklar taranıyor…'
   try{await findContext()}catch{return alert('Yerel arşiv okunamadı. Hafızadan kontrol et.')}
-  finally{if(!active&&pending===serial)$('stop').disabled=true}
+  finally{if(!active&&pending===serial){$('stop').disabled=true;$('state').textContent='Hazır'}}
   if(pending!==serial||requested!==input.value)return
   const num=input.value.match(/\b\d+(?:\.\d+)+\b/g)
   if(autoDocument&&num?.length===1&&!documentFile?.document.name.match(/\d+(?:\.\d+)+/g)?.includes(num[0])){

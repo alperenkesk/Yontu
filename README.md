@@ -53,6 +53,12 @@ Mesaj kutusunun altındaki **Tüm ekip** menüsünden kurduğun aracı seç. “
 
 Kendi dosyalarınla çalışmak için **Hafıza** bölümünde bir proje oluştur, **Klasör seç** ile klasörü bağla. **Kaynaklar** içinden göndermek istediğin belgeyi seç. **Gönderim kontrolü** ile içeriği gözden geçir. Çalışmayı hemen kesmek için **Esc** tuşuna bas.
 
+### Sohbeti takip et
+
+Normal sohbette Codex ve Claude yanıtlarını yazıldıkça okuyabilirsin. Dosya düzenlemede ve bazı görsel incelemelerde yanıt tamamlanınca gösterilir. **Genişlet** ile sohbet alanını büyüt, **Ofise dön** ile 3D görünümü geri getir. Eski bir mesajı okurken **Son mesaja git** düğmesi seni güncel yanıta götürür.
+
+**Kopyala** tek mesajın metnini, üstteki **↓ .md** düğmesi tüm sohbeti Markdown olarak verir. İndirilen metin özel bilgiler içerebilir.
+
 ## Birden fazla ajanla çalışma
 
 Codex ve Claude hazır profil olarak gelir. İkisini de kurduysan **Tüm ekip** seçeneğini aç. Her ajana ayrı bir satırda görev ver.

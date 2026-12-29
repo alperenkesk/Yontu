@@ -12,16 +12,16 @@
 <small id="guide">Sürükle · Kaydırarak yaklaş · Çift tıkla</small><div class="track"><b>Öneri</b><b>Eleştiri</b><b>Son kontrol</b></div>
 </section>
 <section id="work">
-<div class="top"><span id="state" role="status">Hazır</span><button id="pause" hidden>Beklet</button><button id="audit">Gönderim kontrolü</button><button hidden id="pdf">Kopyayı gör</button><button hidden id="copy">Kopyayı indir</button><button id="save">↓ Markdown</button><button id="clear">Temizle</button></div>
+<div class="top"><span id="state" role="status">Hazır</span><button id="pause" hidden>Beklet</button><button id="audit">Gönderim kontrolü</button><button hidden id="pdf">Kopyayı gör</button><button hidden id="copy">Kopyayı indir</button><button id="save" title="Sohbeti Markdown olarak indir" aria-label="Sohbeti Markdown olarak indir">↓ .md</button><button id="clear">Temizle</button></div>
 <div id="meetingHead"><div><b>Toplantı odası</b><small id="currentProject"></small></div>
 <div class="tools"><button id="chooseFolder">Klasör seç</button><button hidden id="resumeFolder">İzin ver</button><button id="importChat">Sohbet aktar</button><button id="quickModels">Modeller</button></div>
 <small id="modelSummary"></small></div>
-<article aria-live="polite">
-<div id="intro"><h2>Toplantıyı sen başlat.</h2>
-<p>Tüm ekip seçiliyken ilk çağırdığın ajan başlar. Çalışma sürerken sırayı kesmeden ek bilgi verebilirsin.</p>
-<button id="example">“Slayt 4.2 için Codex, tasarımı kontrol et.” ↗</button></div>
+<article aria-label="Toplantı mesajları" tabindex="0">
+<div id="intro"><h2>Neyi birlikte çözelim?</h2>
+<p>Bir ajan seç veya tüm ekibe yaz. Önce adını yazdığın ajan başlar. Çalışma sürerken ek bilgi gönderebilirsin.</p>
+<button id="example">Örnek görev yaz ↗</button></div>
 </article>
-<div id="brief"></div><form><div class="prefs"><select id="quickTopic" aria-label="İş türü"></select><select id="quickLimit" aria-label="Yanıt sınırı"></select><button type="button" id="design">Tasarım akışı</button></div><div id="route" aria-live="polite"></div><textarea id="message" rows="3" placeholder="Bir fikir yaz veya devam eden çalışmaya yön ver…" required aria-label="Mesaj"></textarea>
+<button hidden id="latest">↓ Son mesaja git</button><div id="brief"></div><form><div class="prefs"><select id="quickTopic" aria-label="İş türü"></select><select id="quickLimit" aria-label="Yanıt sınırı"></select><button type="button" id="design">Tasarım akışı</button></div><div id="route" aria-live="polite"></div><textarea aria-label="Mesaj" id="message" rows="3" placeholder="Mesaj veya ek bilgi yaz…" required></textarea>
 <div class="row"><select id="mode" aria-label="Çalışma biçimi"><option value="auto">Tüm ekip</option><option>Codex</option><option>Claude</option></select>
 <button type="button" id="preview">Kaynaklar · 0</button><button id="send">Gönder ↗</button></div></form>
 <small id="note"><span id="chars">0 karakter</span> · Enter gönderir · Shift + Enter yeni satır · Esc veya /dur durdurur</small>
@@ -61,7 +61,7 @@
 <label>Akış <select id="limit"><option value="0">Öneri → değerlendirme → son kontrol</option><option value="2">Tartışma · en çok 2 yanıt</option><option value="4">Tartışma · en çok 4 yanıt</option><option value="8">Tartışma · en çok 8 yanıt</option></select></label>
 <p>Ekibin sırası aşağıdaki gibidir. Mesajda ilk adı geçen ajan başlar. Değişiklikler sonraki istekte uygulanır.</p>
 <div id="people"></div><button id="newAgent">+ Ajan oluştur</button>
-<div id="profile" hidden><input id="alias" placeholder="Ajan adı"><select id="provider"><option>Codex</option><option>Claude</option></select>
+<div id="profile" hidden><input aria-label="Ajan adı" id="alias" placeholder="Ajan adı"><select aria-label="Sağlayıcı" id="provider"><option>Codex</option><option>Claude</option></select>
 <input id="override" placeholder="Özel model (isteğe bağlı)">
 <input id="role" placeholder="Rol, örneğin eğitim editörü"><textarea rows="4" id="policy" placeholder="Bu ajanın kuralları"></textarea><button id="applyAgent">Ajanı kaydet</button></div></section>
 <section id="auditPanel"></section>

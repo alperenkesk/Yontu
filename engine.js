@@ -32,10 +32,15 @@ export function decode(agent,raw) {
   return {...(limit?{limit}:{}),text:text.trim(),tokens:reported?tokens:null}
 }
 
-export async function invoke(agent,model,input,signal,slide){
+export async function invoke(agent,model,input,signal,slide,emit){
   const cwd=await mkdtemp(join(tmpdir(),'yontu-'))
   try{
     signal.throwIfAborted()
+    if(emit&&agent==='Codex'&&!slide){
+      const result=await streamCodex(cwd,model,input,signal,emit)
+      if(result)return result
+      signal.throwIfAborted()
+    }
     const args=agent==='Claude'
       ?['-p','--no-session-persistence','--strict-mcp-config','--tools','','--verbose','--output-format','stream-json']
       :['exec','--ephemeral','--skip-git-repo-check','--sandbox','read-only','--json']
@@ -53,16 +58,26 @@ export async function invoke(agent,model,input,signal,slide){
       signal.throwIfAborted()
       args.push('--image',join(cwd,'slide.png'))
     }
+    if(emit&&agent==='Claude')args.push('--include-partial-messages')
     if(model) args.push('--model',model)
     if(agent==='Codex')args.push('-')
     return await new Promise((resolve,reject)=>{
       const child=spawn(agent.toLowerCase(),args,{cwd,detached:true,stdio:['pipe','pipe','ignore']})
-      let out='',overflow=false
+      let pending='',out='',overflow=false
       const stop=()=>{try{process.kill(-child.pid,'SIGKILL')}catch{}}
       signal.addEventListener('abort',stop,{once:true})
       child.stdin.on('error',()=>{})
       child.stdin.end(input)
       child.stdout.setEncoding('utf8').on('data',s=>{
+        if(emit&&agent==='Claude'){
+          pending+=s
+          const rows=pending.split('\n');pending=rows.pop()
+          for(const line of rows){
+            let e
+            try{e=JSON.parse(line)}catch{continue}
+            if(e.type==='stream_event'&&e.event?.delta?.type==='text_delta')emit(e.event.delta.text)
+          }
+        }
         out+=s
         if(out.length>12000000){overflow=true;stop()}
       })
@@ -108,7 +123,7 @@ export async function run(job,signal,send,execute=invoke,gate=async()=>{},notes=
     const decision=verify?'\nSonradan gelen istekler ilk talebin çelişen kısımlarını geçersiz kılar. Geçerli içerik yalnızca inceleme dosyasındaki en son parts alanıdır. Kısa gerekçe ver. Son satırda tam olarak bir karar belirt: Dosyada değişiklik gerekiyorsa [REVIZE], mevcut dosya uygunsa veya yalnız açıklama isteniyorsa [UYGUN], kullanıcı kararı gerekiyorsa [SOR]. Düzenlemeyi Claude yapacak.':''
     const input=prompt(job,role,turns)+extra+decision+(slide?'\nEkte sunumun '+slide.page+'. sayfasının '+(changes?'düzeltilmiş':'özgün')+' görüntüsü var. Okunabilirlik, taşma ve hizalamayı görüntüden kontrol et.':'')
     send({agent,provider,phase:turns.length,input,noteCount:seen,action:profile.kind||(verify?'check':undefined)})
-    const result=await execute(provider,model||job.models[provider],input,signal,slide)
+    const result=await execute(provider,model||job.models[provider],input,signal,slide,job.edit?undefined:(delta,reset)=>send({agent,delta,reset}))
     signal.throwIfAborted()
     const verdict=verify?result.text.trim().match(/(?:^|\n)\[(REVIZE|UYGUN|SOR)\]$/)?.[1]:null
     const end=result.text.match(/(?:^|\n)\[(SOR|SON)\]$/)?.[1]
@@ -201,4 +216,56 @@ export function claudeModels(){
     })
     cli.stdin.end(JSON.stringify({type:'control_request',request_id:'catalog',request:{subtype:'initialize'}})+'\n')
   })
+}
+
+// Fall back to exec only if no turn was submitted.
+function streamCodex(cwd,model,input,signal,emit){
+ return new Promise((resolve,reject)=>{
+  const proc=spawn('codex',['app-server'],{cwd,detached:true,stdio:['pipe','pipe','ignore']})
+  let sent=false,closed=false,buf='',text='',tokens=null,lastId
+  const timer=setTimeout(()=>finish(null),12000)
+  const abort=()=>finish(null,signal.reason)
+  function finish(value,error){
+   if(closed)return
+   closed=true
+   clearTimeout(timer)
+   signal.removeEventListener('abort',abort)
+   try{process.kill(-proc.pid,'SIGKILL')}catch{}
+   if(error)reject(error)
+   else if(sent&&!value)reject(Error('Codex yanıtı tamamlayamadı. Bağlantıyı, oturumu ve seçili modeli kontrol et.'))
+   else resolve(value)
+  }
+  signal.addEventListener('abort',abort,{once:true})
+  const write=obj=>proc.stdin.write(JSON.stringify(obj)+'\n')
+  proc.stdin.on('error',()=>finish(null))
+  proc.once('error',()=>finish(null))
+  proc.once('close',()=>finish(null))
+  proc.stdout.setEncoding('utf8').on('data',chunk=>{
+   buf+=chunk
+   const lines=buf.split('\n');buf=lines.pop()
+   for(const line of lines){
+    if(closed)return
+    let e
+    try{e=JSON.parse(line)}catch{continue}
+    const p=e.params||{}
+    if(e.error)return finish(null)
+    if(e.method&&e.id!=null){write({id:e.id,error:{code:-32601,message:'Unsupported request'}});continue}
+    if(e.id===1){
+     write({method:'initialized'})
+     write({id:2,method:'thread/start',params:{cwd,ephemeral:true,approvalPolicy:'never',sandbox:'read-only',...(model?{model}:{})}})
+    }
+    if(e.id===2&&e.result?.thread?.id){
+     clearTimeout(timer);sent=true
+     write({id:3,method:'turn/start',params:{threadId:e.result.thread.id,input:[{type:'text',text:input,text_elements:[]}]}})
+    }
+    if(e.method==='item/agentMessage/delta'&&typeof p.delta==='string'){
+     emit(p.delta,lastId!==p.itemId);lastId=p.itemId
+    }
+    if(e.method==='item/completed'&&p.item?.type==='agentMessage')text=p.item.text
+    if(e.method==='thread/tokenUsage/updated')tokens=p.tokenUsage?.total?.totalTokens??tokens
+    if(e.method==='turn/completed')finish(p.turn.status==='completed'&&text?.trim()?{text:text.trim(),tokens}:null)
+   }
+  })
+  write({id:1,method:'initialize',params:{clientInfo:{name:'yontu',title:'Yontu',version:'0.5.0'}}})
+ })
 }

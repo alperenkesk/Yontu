@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id)
 const demo=new URLSearchParams(location.search).get('demo')==='1'
 if(demo){
+  document.body.classList.add('demo')
   document.querySelector('header').replaceChildren(document.querySelector('h1'),'Demo · Örnek ekip')
   $('work').innerHTML=`<article class="tutorial"><h2>Ofisi keşfet</h2>
   <p>Örnek ekiplerle dene. Gerçek hesaplara bağlanılmaz ve mesaj gönderilmez.</p>
